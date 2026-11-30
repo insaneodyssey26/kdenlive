@@ -83,6 +83,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <kddockwidgets/core/MainWindow.h>
 
 #include <KAboutData>
+#include <KAcceleratorManager>
 #include <KActionCollection>
 #include <KActionMenu>
 #include <KColorScheme>
@@ -167,6 +168,7 @@ MainWindow::MainWindow(QWidget *parent)
         KDDockWidgets::Config::self().setTabsAtBottom(true);
     }
     mainDockWindow = new KDDockWidgets::QtWidgets::MainWindow(QStringLiteral("KdenliveKDDock"));
+    KAcceleratorManager::setNoAccel(mainDockWindow);
     mainDockWindow->setCenterWidgetMargins(QMargins(1, 1, 1, 1));
 }
 

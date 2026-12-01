@@ -60,6 +60,9 @@ private:
     QSize m_defaultSize;
     QSize m_sourceSize;
     QSize m_lastSize;
+    enum class AnchorPoint { TopLeft, TopRight, BottomLeft, BottomRight, Center };
+    AnchorPoint m_anchorPoint{AnchorPoint::Center};
+    void applyAnchorOffset(int oldW, int oldH, int newW, int newH);
     QAction *m_originalSize;
     QAction *m_lockRatio;
     QList<QWidget *> m_allWidgets;

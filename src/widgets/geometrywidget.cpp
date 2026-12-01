@@ -10,8 +10,10 @@
 #include "monitor/monitor.h"
 
 #include <KLocalizedString>
+#include <QActionGroup>
 #include <QFormLayout>
 #include <QLabel>
+#include <QMenu>
 #include <QPoint>
 #include <QString>
 #include <QStyle>
@@ -113,6 +115,30 @@ GeometryWidget::GeometryWidget(Monitor *monitor, QPair<int, int> range, const QR
     sizelayout->addWidget(label);
     sizelayout->addSpacing(layout->horizontalSpacing() / 3);
     sizelayout->addWidget(m_spinHeight);
+
+    auto *anchorButton = new QToolButton(parent);
+    anchorButton->setAutoRaise(true);
+    anchorButton->setPopupMode(QToolButton::InstantPopup);
+    anchorButton->setIcon(QIcon::fromTheme(QStringLiteral("transform-move")));
+    anchorButton->setToolTip(i18n("Resize anchor point"));
+    auto *anchorMenu = new QMenu(anchorButton);
+    auto *anchorGroup = new QActionGroup(anchorMenu);
+    anchorGroup->setExclusive(true);
+    const QList<QPair<QString, AnchorPoint>> anchors = {
+        {i18n("Top Left"), AnchorPoint::TopLeft},         {i18n("Top Right"), AnchorPoint::TopRight}, {i18n("Bottom Left"), AnchorPoint::BottomLeft},
+        {i18n("Bottom Right"), AnchorPoint::BottomRight}, {i18n("Center"), AnchorPoint::Center},
+    };
+    for (const auto &entry : anchors) {
+        QAction *act = anchorMenu->addAction(entry.first);
+        act->setCheckable(true);
+        act->setChecked(entry.second == m_anchorPoint);
+        anchorGroup->addAction(act);
+        connect(act, &QAction::triggered, this, [this, pt = entry.second]() { m_anchorPoint = pt; });
+    }
+    anchorButton->setMenu(anchorMenu);
+    sizelayout->addWidget(anchorButton);
+    m_allWidgets << anchorButton;
+
     sizelayout->addStretch(10);
     m_allWidgets << m_spinHeight;
     m_allWidgets << label;
@@ -510,12 +536,45 @@ void GeometryWidget::slotLockRatio()
         m_monitor->setEffectSceneProperty(QStringLiteral("lockratio"), -1);
     }
 }
+void GeometryWidget::applyAnchorOffset(int oldW, int oldH, int newW, int newH)
+{
+    int dx = 0;
+    int dy = 0;
+    switch (m_anchorPoint) {
+    case AnchorPoint::TopLeft:
+        break;
+    case AnchorPoint::TopRight:
+        dx = oldW - newW;
+        break;
+    case AnchorPoint::BottomLeft:
+        dy = oldH - newH;
+        break;
+    case AnchorPoint::BottomRight:
+        dx = oldW - newW;
+        dy = oldH - newH;
+        break;
+    case AnchorPoint::Center:
+        dx = qRound((oldW - newW) / 2.0);
+        dy = qRound((oldH - newH) / 2.0);
+        break;
+    }
+    if (dx != 0 || dy != 0) {
+        QSignalBlocker bkx(m_spinX);
+        QSignalBlocker bky(m_spinY);
+        if (dx != 0) {
+            m_spinX->setValue(m_spinX->value() + dx);
+        }
+        if (dy != 0) {
+            m_spinY->setValue(m_spinY->value() + dy);
+        }
+    }
+}
+
 void GeometryWidget::slotAdjustRectHeight()
 {
     int ix = -1;
     const int oldW = m_lastSize.isValid() ? m_lastSize.width() : m_spinWidth->value();
     const int oldH = m_lastSize.isValid() ? m_lastSize.height() : m_spinHeight->value();
-    const QPointF center(m_spinX->value() + oldW / 2., m_spinY->value() + oldH / 2.);
     if (m_lockRatio->isChecked()) {
         QSignalBlocker bk(m_spinWidth);
         if (m_originalSize->isChecked()) {
@@ -524,14 +583,7 @@ void GeometryWidget::slotAdjustRectHeight()
             m_spinWidth->setValue(qRound(m_spinHeight->value() * m_defaultSize.width() / m_defaultSize.height()));
         }
     }
-    {
-        QSignalBlocker bkx(m_spinX);
-        QSignalBlocker bky(m_spinY);
-        if (m_lockRatio->isChecked()) {
-            m_spinX->setValue(qRound(center.x() - m_spinWidth->value() / 2.));
-        }
-        m_spinY->setValue(qRound(center.y() - m_spinHeight->value() / 2.));
-    }
+    applyAnchorOffset(oldW, oldH, m_spinWidth->value(), m_spinHeight->value());
     m_lastSize = QSize(m_spinWidth->value(), m_spinHeight->value());
     adjustSizeValue();
     slotAdjustRectKeyframeValue(ix);
@@ -542,7 +594,6 @@ void GeometryWidget::slotAdjustRectWidth()
     int ix = -1;
     const int oldW = m_lastSize.isValid() ? m_lastSize.width() : m_spinWidth->value();
     const int oldH = m_lastSize.isValid() ? m_lastSize.height() : m_spinHeight->value();
-    const QPointF center(m_spinX->value() + oldW / 2., m_spinY->value() + oldH / 2.);
     if (m_lockRatio->isChecked()) {
         QSignalBlocker bk(m_spinHeight);
         if (m_originalSize->isChecked()) {
@@ -551,14 +602,7 @@ void GeometryWidget::slotAdjustRectWidth()
             m_spinHeight->setValue(qRound(m_spinWidth->value() * m_defaultSize.height() / m_defaultSize.width()));
         }
     }
-    {
-        QSignalBlocker bkx(m_spinX);
-        QSignalBlocker bky(m_spinY);
-        m_spinX->setValue(qRound(center.x() - m_spinWidth->value() / 2.));
-        if (m_lockRatio->isChecked()) {
-            m_spinY->setValue(qRound(center.y() - m_spinHeight->value() / 2.));
-        }
-    }
+    applyAnchorOffset(oldW, oldH, m_spinWidth->value(), m_spinHeight->value());
     m_lastSize = QSize(m_spinWidth->value(), m_spinHeight->value());
     adjustSizeValue();
     slotAdjustRectKeyframeValue(ix);

@@ -512,13 +512,11 @@ void GeometryWidget::slotLockRatio()
 }
 void GeometryWidget::slotAdjustRectHeight()
 {
-    int ix = 3;
-    if (m_spinY->value() + m_spinHeight->value() > m_spinHeight->maximum()) {
-        QSignalBlocker bk(m_spinHeight);
-        m_spinHeight->setValue(m_spinHeight->maximum() - m_spinY->value());
-    }
+    int ix = -1;
+    const int oldW = m_lastSize.isValid() ? m_lastSize.width() : m_spinWidth->value();
+    const int oldH = m_lastSize.isValid() ? m_lastSize.height() : m_spinHeight->value();
+    const QPointF center(m_spinX->value() + oldW / 2., m_spinY->value() + oldH / 2.);
     if (m_lockRatio->isChecked()) {
-        ix = -1;
         QSignalBlocker bk(m_spinWidth);
         if (m_originalSize->isChecked()) {
             m_spinWidth->setValue(qRound(m_spinHeight->value() * m_sourceSize.width() / m_sourceSize.height()));
@@ -526,19 +524,26 @@ void GeometryWidget::slotAdjustRectHeight()
             m_spinWidth->setValue(qRound(m_spinHeight->value() * m_defaultSize.width() / m_defaultSize.height()));
         }
     }
+    {
+        QSignalBlocker bkx(m_spinX);
+        QSignalBlocker bky(m_spinY);
+        if (m_lockRatio->isChecked()) {
+            m_spinX->setValue(qRound(center.x() - m_spinWidth->value() / 2.));
+        }
+        m_spinY->setValue(qRound(center.y() - m_spinHeight->value() / 2.));
+    }
+    m_lastSize = QSize(m_spinWidth->value(), m_spinHeight->value());
     adjustSizeValue();
     slotAdjustRectKeyframeValue(ix);
 }
 
 void GeometryWidget::slotAdjustRectWidth()
 {
-    int ix = 2;
-    if (m_spinX->value() + m_spinWidth->value() > m_spinWidth->maximum()) {
-        QSignalBlocker bk(m_spinWidth);
-        m_spinWidth->setValue(m_spinWidth->maximum() - m_spinX->value());
-    }
+    int ix = -1;
+    const int oldW = m_lastSize.isValid() ? m_lastSize.width() : m_spinWidth->value();
+    const int oldH = m_lastSize.isValid() ? m_lastSize.height() : m_spinHeight->value();
+    const QPointF center(m_spinX->value() + oldW / 2., m_spinY->value() + oldH / 2.);
     if (m_lockRatio->isChecked()) {
-        ix = -1;
         QSignalBlocker bk(m_spinHeight);
         if (m_originalSize->isChecked()) {
             m_spinHeight->setValue(qRound(m_spinWidth->value() * m_sourceSize.height() / m_sourceSize.width()));
@@ -546,6 +551,15 @@ void GeometryWidget::slotAdjustRectWidth()
             m_spinHeight->setValue(qRound(m_spinWidth->value() * m_defaultSize.height() / m_defaultSize.width()));
         }
     }
+    {
+        QSignalBlocker bkx(m_spinX);
+        QSignalBlocker bky(m_spinY);
+        m_spinX->setValue(qRound(center.x() - m_spinWidth->value() / 2.));
+        if (m_lockRatio->isChecked()) {
+            m_spinY->setValue(qRound(center.y() - m_spinHeight->value() / 2.));
+        }
+    }
+    m_lastSize = QSize(m_spinWidth->value(), m_spinHeight->value());
     adjustSizeValue();
     slotAdjustRectKeyframeValue(ix);
 }
@@ -643,6 +657,7 @@ void GeometryWidget::setValue(const QRect r, double opacity, int frame)
     m_spinY->setValue(r.y());
     m_spinWidth->setValue(r.width());
     m_spinHeight->setValue(r.height());
+    m_lastSize = QSize(m_spinWidth->value(), m_spinHeight->value());
     if (m_opacity) {
         m_opacity->blockSignals(true);
         if (opacity < 0) {

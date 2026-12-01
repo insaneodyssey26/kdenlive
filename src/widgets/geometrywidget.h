@@ -59,6 +59,7 @@ private:
     QFormLayout *m_layout;
     QSize m_defaultSize;
     QSize m_sourceSize;
+    QSize m_lastSize;
     QAction *m_originalSize;
     QAction *m_lockRatio;
     QList<QWidget *> m_allWidgets;

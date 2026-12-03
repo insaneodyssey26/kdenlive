@@ -405,6 +405,25 @@ void RenderRequest::setDocGeneralParams(QDomDocument doc, int in, int out)
         consumer.setAttribute(it.key(), it.value());
     }
 
+    double renderFps = 0.0;
+    if (consumer.hasAttribute(QStringLiteral("frame_rate_num"))) {
+        double den = consumer.hasAttribute(QStringLiteral("frame_rate_den")) ? consumer.attribute(QStringLiteral("frame_rate_den")).toDouble() : 1.0;
+        if (den > 0.0) {
+            renderFps = consumer.attribute(QStringLiteral("frame_rate_num")).toDouble() / den;
+        }
+    } else if (consumer.hasAttribute(QStringLiteral("r"))) {
+        renderFps = consumer.attribute(QStringLiteral("r")).toDouble();
+    }
+    const double projectFps = pCore->getCurrentFps();
+    if (renderFps > 0.0 && projectFps > 0.0 && !qFuzzyCompare(renderFps, projectFps)) {
+        if (in > 0) {
+            consumer.setAttribute(QStringLiteral("in"), qRound(in * renderFps / projectFps));
+        }
+        if (out > 0) {
+            consumer.setAttribute(QStringLiteral("out"), qRound(out * renderFps / projectFps));
+        }
+    }
+
     // Insert consumer to document, after the profiles (if they exist)
     QDomNodeList profiles = doc.elementsByTagName(QStringLiteral("profile"));
     if (profiles.isEmpty()) {

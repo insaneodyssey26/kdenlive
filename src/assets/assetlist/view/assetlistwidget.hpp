@@ -134,6 +134,7 @@ protected:
     bool eventFilter(QObject *obj, QEvent *event) override;
     QSplitter *m_viewSplitter;
     QList<QPersistentModelIndex> m_expandedCategories;
+    bool m_filterActive{false};
 
 private Q_SLOTS:
     /** @brief Display the context menu */

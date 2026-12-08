@@ -493,9 +493,8 @@ void AssetListWidget::setFilterName(const QString &pattern)
 {
     QItemSelectionModel *sel = m_effectsTree->selectionModel();
     QModelIndex current = m_proxyModel->getModelIndex(sel->currentIndex());
-    bool wasFiltered = !m_searchLine->text().isEmpty();
     if (!pattern.isEmpty()) {
-        if (!wasFiltered || m_expandedCategories.isEmpty()) {
+        if (!m_filterActive) {
             m_expandedCategories.clear();
             QVariantList cats = m_proxyModel->getCategories();
             for (const auto &cat : cats) {
@@ -504,6 +503,7 @@ void AssetListWidget::setFilterName(const QString &pattern)
                     m_expandedCategories << QPersistentModelIndex(m_proxyModel->mapToSource(idx));
                 }
             }
+            m_filterActive = true;
         }
         m_proxyModel->setFilterName(true, pattern);
         QVariantList mapped = m_proxyModel->getCategories();
@@ -522,6 +522,7 @@ void AssetListWidget::setFilterName(const QString &pattern)
             }
         }
         m_expandedCategories.clear();
+        m_filterActive = false;
         QModelIndex currentProxy = sel->currentIndex();
         if (currentProxy.isValid() && currentProxy.parent().isValid()) {
             m_effectsTree->setExpanded(currentProxy.parent(), true);

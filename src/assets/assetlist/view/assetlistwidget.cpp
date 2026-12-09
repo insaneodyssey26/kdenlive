@@ -515,19 +515,23 @@ void AssetListWidget::setFilterName(const QString &pattern)
         m_effectsTree->scrollTo(ix);
     } else {
         m_proxyModel->setFilterName(false, pattern);
-        m_effectsTree->collapseAll();
-        for (const auto &pIdx : std::as_const(m_expandedCategories)) {
-            if (pIdx.isValid()) {
-                m_effectsTree->setExpanded(m_proxyModel->mapFromSource(pIdx), true);
+        if (m_filterActive) {
+            m_effectsTree->collapseAll();
+            for (const auto &pIdx : std::as_const(m_expandedCategories)) {
+                if (pIdx.isValid()) {
+                    m_effectsTree->setExpanded(m_proxyModel->mapFromSource(pIdx), true);
+                }
             }
+            m_expandedCategories.clear();
+            m_filterActive = false;
+            QModelIndex currentProxy = sel->currentIndex();
+            if (currentProxy.isValid() && currentProxy.parent().isValid()) {
+                m_effectsTree->setExpanded(currentProxy.parent(), true);
+            }
+            m_effectsTree->scrollTo(currentProxy);
+        } else {
+            m_effectsTree->scrollTo(m_proxyModel->mapFromSource(current));
         }
-        m_expandedCategories.clear();
-        m_filterActive = false;
-        QModelIndex currentProxy = sel->currentIndex();
-        if (currentProxy.isValid() && currentProxy.parent().isValid()) {
-            m_effectsTree->setExpanded(currentProxy.parent(), true);
-        }
-        m_effectsTree->scrollTo(currentProxy);
     }
 }
 
